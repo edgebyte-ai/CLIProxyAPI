@@ -1780,9 +1780,13 @@ func (s *SessionAffinitySelector) Pick(ctx context.Context, provider, model stri
 	// Explicit harness identities are absolute authority. The LCP matcher is only
 	// consulted when no header, body, or execution-session identity is present.
 	explicitID, explicitFallbackID, explicitAliasIDs := extractExplicitSessionIDsWithAliases(opts.Headers, opts.OriginalRequest, opts.Metadata)
+	defaultID := ""
 	if explicitID == "" {
-		if auth, handled, errLCP := s.pickLCP(ctx, provider, model, opts, auths, entry, &reservation, isKeepalive); handled || errLCP != nil {
-			return auth, errLCP
+		defaultID = s.defaultSessionID(provider, model, opts.Metadata)
+		if defaultID == "" {
+			if auth, handled, errLCP := s.pickLCP(ctx, provider, model, opts, auths, entry, &reservation, isKeepalive); handled || errLCP != nil {
+				return auth, errLCP
+			}
 		}
 	} else if opts.Metadata != nil {
 		delete(opts.Metadata, cliproxyexecutor.LCPAffinitySessionIDMetadataKey)
@@ -1805,7 +1809,11 @@ func (s *SessionAffinitySelector) Pick(ctx context.Context, provider, model stri
 
 	primaryID, fallbackID := explicitID, explicitFallbackID
 	if primaryID == "" {
-		primaryID, fallbackID = extractSessionIDs(opts.Headers, opts.OriginalRequest, opts.Metadata)
+		if defaultID != "" {
+			primaryID = defaultID
+		} else {
+			primaryID, fallbackID = extractSessionIDs(opts.Headers, opts.OriginalRequest, opts.Metadata)
+		}
 	}
 	var aliasIDs []string
 	if primaryID != "" {
@@ -1820,7 +1828,7 @@ func (s *SessionAffinitySelector) Pick(ctx context.Context, provider, model stri
 			}
 			aliasIDs = mergeSessionAliases(aliasIDs, bounded)
 		}
-		if opts.Metadata != nil {
+		if defaultID == "" && opts.Metadata != nil {
 			opts.Metadata[cliproxyexecutor.CanonicalSessionIDMetadataKey] = primaryID
 		}
 	}
@@ -1855,6 +1863,10 @@ func (s *SessionAffinitySelector) Pick(ctx context.Context, provider, model stri
 	canonicalID := primaryID
 	cacheKey := sessionAffinityCacheKey(provider, primaryID, modelKey, callerScope)
 	canonicalCacheKey := cacheKey
+	if defaultID != "" {
+		// Keep this routing identity separate from conversation and upstream cache identities.
+		opts.Metadata[defaultSessionAffinityCacheKeyMetadataKey] = cacheKey
+	}
 	aliasKeys := make([]string, 0, len(aliasIDs))
 	for _, aliasID := range aliasIDs {
 		aliasKeys = append(aliasKeys, sessionAffinityCacheKey(provider, aliasID, modelKey, callerScope))
@@ -3367,6 +3379,16 @@ func (s *SessionAffinitySelector) OnResult(res Result) {
 		// Already cross-account bound on Antigravity: keep the binding intact
 		// so upstream failures cannot trigger a second cross-account failover.
 		return
+	}
+	if explicitID == "" && s.cache != nil {
+		if cacheKey := sessionMetadataString(res.Options.Metadata, defaultSessionAffinityCacheKeyMetadataKey); cacheKey != "" {
+			if res.Success {
+				s.cache.Touch(cacheKey, res.AuthID)
+			} else {
+				s.cache.CompareAndDelete(cacheKey, res.AuthID)
+			}
+			return
+		}
 	}
 
 	// LCP bindings are independent from explicit harness bindings. A successful
