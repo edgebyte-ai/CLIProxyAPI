@@ -32,6 +32,8 @@ func (s *Server) registerManagementV8Routes() {
 	v8.GET("/server/server-id", s.mgmt.GetServerID)
 	v8.GET("/server/latest-version", s.mgmt.GetLatestVersion)
 	v8.POST("/requests/api-call", s.mgmt.APICall)
+	// The management panel queries quota by credential, without knowing its plugin ID.
+	v8.POST("/quota/fetch", s.mgmt.FetchCredentialQuota)
 	v8.POST("/routing/cooldown/reset", s.mgmt.ResetQuota)
 	mgmtV8 := s.mgmtV8
 	if mgmtV8 == nil {
