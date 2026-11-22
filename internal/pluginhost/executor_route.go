@@ -90,6 +90,18 @@ func (h *Host) PluginExecutorRequestToFormat(pluginID string, req coreexecutor.R
 	return adapter.RequestToFormat(req, opts)
 }
 
+// PluginHTTPHandler resolves the current executor for a host-owned HTTP route.
+// No CPA provider credential is selected: this executor supplies its upstream credentials.
+func (h *Host) PluginHTTPHandler(pluginID string) func(context.Context, *http.Request) (*http.Response, error) {
+	adapter, errAdapter := h.executorAdapterForPlugin(pluginID, "")
+	if errAdapter != nil {
+		return nil
+	}
+	return func(ctx context.Context, req *http.Request) (*http.Response, error) {
+		return adapter.HttpRequest(ctx, nil, req)
+	}
+}
+
 // ExecutePluginExecutor executes a request with the named plugin executor without changing the requested model.
 func (h *Host) ExecutePluginExecutor(ctx context.Context, pluginID string, req coreexecutor.Request, opts coreexecutor.Options) (coreexecutor.Response, error) {
 	resp, _, err := h.ExecutePluginExecutorWithAttribution(ctx, pluginID, req, opts)
