@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	cliproxyexecutor "github.com/router-for-me/CLIProxyAPI/v8/sdk/cliproxy/executor"
+	cliproxysession "github.com/router-for-me/CLIProxyAPI/v8/sdk/cliproxy/session"
 )
 
 const (
@@ -24,6 +25,9 @@ func (s *SessionAffinitySelector) defaultSessionID(provider, model string, metad
 		return ""
 	}
 	callerScope := sessionMetadataString(metadata, cliproxyexecutor.CallerScopeMetadataKey)
+	if strings.TrimSpace(cliproxysession.DerivedID(metadata)) == "" {
+		return ""
+	}
 	provider = strings.ToLower(strings.TrimSpace(provider))
 	if callerScope == "" || provider == "" {
 		return ""
