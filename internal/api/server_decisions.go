@@ -18,15 +18,15 @@ const (
 	decisionsPath     = "/v1/decisions"
 )
 
-func (s *Server) decisions(c *gin.Context) {
+func (s *Server) decisions(c *gin.Context, native gin.HandlerFunc) {
 	cfg := s.getConfig()
 	if cfg == nil || cfg.Home.Enabled {
-		c.Status(http.StatusNotFound)
+		native(c)
 		return
 	}
 	dispatch := s.pluginHost.PluginHTTPHandler(decisionsPluginID)
 	if dispatch == nil {
-		c.Status(http.StatusNotFound)
+		native(c)
 		return
 	}
 	body, errRead := handlers.ReadRequestBody(c)

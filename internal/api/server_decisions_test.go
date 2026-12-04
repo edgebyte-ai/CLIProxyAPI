@@ -48,8 +48,8 @@ func TestDecisionsRoute(t *testing.T) {
 		server.engine.ServeHTTP(rr, req.WithContext(ctx))
 		return rr
 	}
-	if rr := request("test-key"); rr.Code != http.StatusNotFound {
-		t.Fatalf("uninstalled status = %d; %s", rr.Code, rr.Body.String())
+	if rr := request("test-key"); rr.Code != http.StatusBadRequest || ojson.GetBytesNoCopy(rr.Body.Bytes(), "error.message").String() != "input must be a string or structured input" {
+		t.Fatalf("native fallback without plugin: status = %d; %s", rr.Code, rr.Body.String())
 	}
 	var pluginCtx context.Context
 	host.RegisterPluginForTest(decisionsPluginID, pluginapi.Plugin{Capabilities: pluginapi.Capabilities{Executor: decisionsTestExecutor{request: func(ctx context.Context, req pluginapi.ExecutorHTTPRequest) (pluginapi.ExecutorHTTPResponse, error) {
@@ -87,8 +87,8 @@ func TestDecisionsRoute(t *testing.T) {
 	rr := httptest.NewRecorder()
 	c, _ := gin.CreateTestContext(rr)
 	c.Request = httptest.NewRequest(http.MethodPost, decisionsPath, strings.NewReader(body))
-	server.decisions(c)
-	if c.Writer.Status() != http.StatusNotFound || calls != 2 {
+	server.decisions(c, func(c *gin.Context) { c.Status(http.StatusNoContent) })
+	if c.Writer.Status() != http.StatusNoContent || calls != 2 {
 		t.Fatalf("Home status = %d; plugin calls = %d", c.Writer.Status(), calls)
 	}
 }

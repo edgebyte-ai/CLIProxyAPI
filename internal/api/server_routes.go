@@ -74,9 +74,10 @@ func (s *Server) setupRoutes() {
 			c.Set(handlers.ModelDetailIDContextKey, strings.TrimPrefix(c.Param("model"), "/"))
 			s.unifiedModelsHandler(openaiHandlers, claudeCodeHandlers)(c)
 		})
-		v1.POST("/decisions", openaiHandlers.Decisions)
+		v1.POST("/decisions", func(c *gin.Context) {
+			s.decisions(c, openaiHandlers.Decisions)
+		})
 		v1.POST("/chat/completions", openaiHandlers.ChatCompletions)
-		v1.POST("/decisions", s.decisions)
 		v1.POST("/completions", openaiHandlers.Completions)
 		v1.POST("/images/generations", openaiHandlers.ImagesGenerations)
 		v1.POST("/images/edits", openaiHandlers.ImagesEdits)
