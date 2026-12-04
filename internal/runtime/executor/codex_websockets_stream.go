@@ -541,7 +541,7 @@ func (e *CodexWebsocketsExecutor) ExecuteStream(ctx context.Context, auth *clipr
 				usageLimitFailover := isCodexUsageLimitError(terminalBody)
 				billingQuotaFailover := isCodexBillingQuotaError(terminalBody)
 				failoverPending := (overloadFailover || usageLimitFailover || billingQuotaFailover) && (fullBuffer == nil || fullBuffer.CanReplay())
-				if failoverPending && fullBuffer == nil && timeoutReached
+				if failoverPending && fullBuffer == nil && timeoutReached {
 					failoverPending = false
 					helps.LogWithRequestID(ctx).Debugf("codex websockets executor: bootstrap overload rejection after %d messages read / %v, time budget exhausted; delivering in-stream", bufferedFrames, timeSinceStart)
 				}

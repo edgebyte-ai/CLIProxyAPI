@@ -3603,6 +3603,11 @@ func (s *SessionAffinitySelector) peekRequestBinding(providers []string, model s
 
 	info, _ := cliproxysession.ExtractSessionInfo(opts.Headers, opts.OriginalRequest, opts.Metadata)
 	primaryID, fallbackID, aliases := explicitSessionIDsFromInfo(info, opts.OriginalRequest)
+	if primaryID == "" && s.cache != nil {
+		if cacheKey := sessionMetadataString(opts.Metadata, defaultSessionAffinityCacheKeyMetadataKey); cacheKey != "" {
+			return s.cache.Get(cacheKey)
+		}
+	}
 	if primaryID == "" && s.matcher != nil {
 		turns := cliproxysession.ExtractCanonicalTurns(opts.SourceFormat, opts.OriginalRequest)
 		fingerprints, minPrefixLength, tailFingerprints, envDigest := s.matcher.PrepareExt(turns)

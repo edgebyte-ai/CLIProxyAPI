@@ -312,9 +312,9 @@ func (e *CodexExecutor) ExecuteStream(ctx context.Context, auth *cliproxyauth.Au
 					}
 					helps.RecordAPIResponseError(ctx, e.cfg, streamErr)
 					reporter.PublishFailure(ctx, streamErr)
-				overloadFailover := isCodexOverloadBootstrapFailure(terminalBody)
-				billingQuotaFailover := isCodexBillingQuotaError(terminalBody)
-				if (overloadFailover || billingQuotaFailover) && (fullBuffer == nil || fullBuffer.CanReplay())
+					overloadFailover := isCodexOverloadBootstrapFailure(terminalBody)
+					billingQuotaFailover := isCodexBillingQuotaError(terminalBody)
+					if (overloadFailover || billingQuotaFailover) && (fullBuffer == nil || fullBuffer.CanReplay()) {
 						timeSinceStart := nowCodexBootstrap().Sub(bootstrapStart)
 						timeoutReached := fullBuffer == nil && bootstrapTimeout > 0 && timeSinceStart >= bootstrapTimeout
 						if !timeoutReached {
@@ -323,13 +323,13 @@ func (e *CodexExecutor) ExecuteStream(ctx context.Context, auth *cliproxyauth.Au
 							// committed so the conductor can transparently retry on another credential,
 							// and report the status the upstream refused to put on the wire.
 							if billingQuotaFailover {
-								helpers.LogWithRequestID(ctx).Debugf("codex executor: bootstrap billing quota rejection after %d buffered lines, failing over", bufferedFrames)
+								helps.LogWithRequestID(ctx).Debugf("codex executor: bootstrap billing quota rejection after %d buffered lines, failing over", bufferedFrames)
 								return nil, streamErr
 							}
 							if fullBuffer != nil {
-								helpers.LogWithRequestID(ctx).Debug("codex executor: buffered response rejected before delivery, failing over")
+								helps.LogWithRequestID(ctx).Debug("codex executor: buffered response rejected before delivery, failing over")
 							} else {
-								helpers.LogWithRequestID(ctx).Debugf("codex executor: bootstrap overload rejection after %d buffered lines, failing over", bufferedFrames)
+								helps.LogWithRequestID(ctx).Debugf("codex executor: bootstrap overload rejection after %d buffered lines, failing over", bufferedFrames)
 							}
 							if streamErr.StatusCode() == http.StatusTooManyRequests && streamErr.RetryAfter() != nil {
 								return nil, streamErr
